@@ -3,16 +3,70 @@ import { Sliders, Droplet, Power, ShieldAlert } from 'lucide-react';
 import { THRESHOLD_START, THRESHOLD_STOP } from '../lib/constants';
 import { getSoilCondition } from '../utils/plantMetrics';
 
+function ModeToggle({ device, isUpdating, onSetMode }) {
+  return (
+    <div className="segmented-toggle" role="group" aria-label="Mode operasi">
+      <button
+        type="button"
+        className={`seg-btn ${device?.auto_mode ? 'seg-btn-active' : ''}`}
+        disabled={isUpdating}
+        onClick={() => onSetMode(true)}
+      >
+        AUTO
+      </button>
+      <button
+        type="button"
+        className={`seg-btn ${!device?.auto_mode ? 'seg-btn-active' : ''}`}
+        disabled={isUpdating}
+        onClick={() => onSetMode(false)}
+      >
+        MANUAL
+      </button>
+    </div>
+  );
+}
+
+function PumpButtons({ device, isUpdating, onSetPump }) {
+  return (
+    <div className="pump-btn-row">
+      <button
+        type="button"
+        className={`pump-btn pump-btn-on ${
+          device?.pump_on ? 'is-selected' : ''
+        }`}
+        disabled={isUpdating}
+        onClick={() => onSetPump(true)}
+      >
+        PUMP ON
+      </button>
+      <button
+        type="button"
+        className={`pump-btn pump-btn-off ${
+          !device?.pump_on ? 'is-selected' : ''
+        }`}
+        disabled={isUpdating}
+        onClick={() => onSetPump(false)}
+      >
+        PUMP OFF
+      </button>
+    </div>
+  );
+}
+
 export default function WateringControlCard({
   device,
   isUpdating,
   onSetMode,
   onSetPump,
+  thresholds,
 }) {
   const moisture = Math.max(0, Math.min(100, Number(device?.moisture ?? 0)));
-  const soil = getSoilCondition(moisture);
+  const thresholdStart = thresholds?.start ?? THRESHOLD_START;
+  const thresholdStop = thresholds?.stop ?? THRESHOLD_STOP;
+  const soil = getSoilCondition(moisture, thresholdStart, thresholdStop);
 
   return (
+    <>
     <section className="glass-panel card control-card">
       <div className="card-header">
         <div>
@@ -68,11 +122,11 @@ export default function WateringControlCard({
       <div className="threshold-row">
         <div className="threshold-chip">
           <Droplet size={12} className="accent-amber" />
-          <span>Start &lt; {THRESHOLD_START}%</span>
+          <span>Start &lt; {thresholdStart}%</span>
         </div>
         <div className="threshold-chip">
           <Droplet size={12} className="accent-cyan" />
-          <span>Stop &ge; {THRESHOLD_STOP}%</span>
+          <span>Stop &ge; {thresholdStop}%</span>
         </div>
       </div>
 
@@ -86,24 +140,11 @@ export default function WateringControlCard({
             {device?.auto_mode ? 'Otomatis aktif' : 'Kontrol manual aktif'}
           </span>
         </div>
-        <div className="segmented-toggle" role="group" aria-label="Mode operasi">
-          <button
-            type="button"
-            className={`seg-btn ${device?.auto_mode ? 'seg-btn-active' : ''}`}
-            disabled={isUpdating}
-            onClick={() => onSetMode(true)}
-          >
-            AUTO
-          </button>
-          <button
-            type="button"
-            className={`seg-btn ${!device?.auto_mode ? 'seg-btn-active' : ''}`}
-            disabled={isUpdating}
-            onClick={() => onSetMode(false)}
-          >
-            MANUAL
-          </button>
-        </div>
+        <ModeToggle
+          device={device}
+          isUpdating={isUpdating}
+          onSetMode={onSetMode}
+        />
       </div>
 
       {/* Pump ON / OFF Buttons (selalu interaktif, otomatis beralih ke MANUAL saat ditekan) */}
@@ -116,29 +157,37 @@ export default function WateringControlCard({
             {device?.auto_mode ? 'Klik akan pindah ke MANUAL' : 'Siap dikontrol'}
           </span>
         </div>
-        <div className="pump-btn-row">
-          <button
-            type="button"
-            className={`pump-btn pump-btn-on ${
-              device?.pump_on ? 'is-selected' : ''
-            }`}
-            disabled={isUpdating}
-            onClick={() => onSetPump(true)}
-          >
-            PUMP ON
-          </button>
-          <button
-            type="button"
-            className={`pump-btn pump-btn-off ${
-              !device?.pump_on ? 'is-selected' : ''
-            }`}
-            disabled={isUpdating}
-            onClick={() => onSetPump(false)}
-          >
-            PUMP OFF
-          </button>
-        </div>
+        <PumpButtons
+          device={device}
+          isUpdating={isUpdating}
+          onSetPump={onSetPump}
+        />
       </div>
     </section>
+
+    <aside className="mobile-control-island" aria-label="Kontrol pompa cepat">
+      <div className="mobile-island-header">
+        <span className="mobile-island-title">
+          <Sliders size={14} /> Kontrol Pompa
+        </span>
+        <span className="mobile-island-status">
+          {device?.auto_mode ? 'AUTO' : 'MANUAL'} ·{' '}
+          {device?.pump_on ? 'PUMP ON' : 'PUMP OFF'}
+        </span>
+      </div>
+      <div className="mobile-island-grid">
+        <ModeToggle
+          device={device}
+          isUpdating={isUpdating}
+          onSetMode={onSetMode}
+        />
+        <PumpButtons
+          device={device}
+          isUpdating={isUpdating}
+          onSetPump={onSetPump}
+        />
+      </div>
+    </aside>
+    </>
   );
 }

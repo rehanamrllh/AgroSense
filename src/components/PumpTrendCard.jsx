@@ -10,10 +10,11 @@ import {
 } from 'recharts';
 import { Power, Clock, TrendingUp } from 'lucide-react';
 import { HARDWARE_PINS } from '../lib/constants';
-import { formatRelativeTime } from '../utils/plantMetrics';
+import { formatUpdateAge } from '../utils/plantMetrics';
 
 export default function PumpTrendCard({ device, history, pumpStartedAt, theme }) {
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [updateTick, setUpdateTick] = useState(Date.now());
 
   useEffect(() => {
     if (!device?.pump_on || !pumpStartedAt) {
@@ -27,6 +28,11 @@ export default function PumpTrendCard({ device, history, pumpStartedAt, theme })
     const timer = setInterval(update, 1000);
     return () => clearInterval(timer);
   }, [device?.pump_on, pumpStartedAt]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setUpdateTick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const formatDuration = (totalSec) => {
     const m = Math.floor(totalSec / 60);
@@ -74,7 +80,7 @@ export default function PumpTrendCard({ device, history, pumpStartedAt, theme })
             <span className="pump-meta-val">
               {device?.pump_on
                 ? formatDuration(elapsedSec)
-                : formatRelativeTime(device?.updated_at)}
+                : formatUpdateAge(device?.updated_at, updateTick)}
             </span>
           </div>
         </div>
@@ -101,8 +107,8 @@ export default function PumpTrendCard({ device, history, pumpStartedAt, theme })
             >
               <defs>
                 <linearGradient id="moistureArea" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#22d3ee" stopOpacity={0.4} />
-                  <stop offset="100%" stopColor="#22d3ee" stopOpacity={0.0} />
+                  <stop offset="0%" stopColor="#719aa7" stopOpacity={0.28} />
+                  <stop offset="100%" stopColor="#719aa7" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
               <CartesianGrid
@@ -138,10 +144,10 @@ export default function PumpTrendCard({ device, history, pumpStartedAt, theme })
               <Area
                 type="monotone"
                 dataKey="moisture"
-                stroke="#22d3ee"
+                stroke="#719aa7"
                 strokeWidth={2.3}
                 fill="url(#moistureArea)"
-                activeDot={{ r: 5, fill: '#34d399', strokeWidth: 0 }}
+                activeDot={{ r: 5, fill: '#78a38f', strokeWidth: 0 }}
               />
             </AreaChart>
           </ResponsiveContainer>

@@ -6,11 +6,14 @@ import PumpTrendCard from './components/PumpTrendCard';
 import WateringControlCard from './components/WateringControlCard';
 import SensorParamsCard from './components/SensorParamsCard';
 import WeatherCard from './components/WeatherCard';
-import LocationModal from './components/LocationModal';
+import LoginScreen from './components/LoginScreen';
+import SettingsModal from './components/SettingsModal';
 
 import {
   INITIAL_DEMO_DEVICE,
   THEME_STORAGE_KEY,
+  THRESHOLD_START,
+  THRESHOLD_STOP,
 } from './lib/constants';
 import { isSupabaseConfigured } from './lib/supabaseClient';
 import {
@@ -29,7 +32,38 @@ import {
   seedMoistureHistory,
 } from './utils/plantMetrics';
 
+const THRESHOLD_STORAGE_KEY = 'agrosense-thresholds';
+
+function loadThresholds() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(THRESHOLD_STORAGE_KEY));
+    if (
+      Number.isFinite(saved?.start) &&
+      Number.isFinite(saved?.stop) &&
+      saved.start >= 1 &&
+      saved.start < 99 &&
+      saved.stop > saved.start &&
+      saved.stop <= 99
+    ) {
+      return saved;
+    }
+
+  } catch {
+    // Gunakan ambang default.
+  }
+  return { start: THRESHOLD_START, stop: THRESHOLD_STOP };
+}
+
 export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    try {
+      return sessionStorage.getItem('agrosense-auth') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [thresholds, setThresholds] = useState(loadThresholds);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem(THEME_STORAGE_KEY) || 'dark';
@@ -56,7 +90,6 @@ export default function App() {
   const [weather, setWeather] = useState(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState('');
-  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
 
   // Terapkan tema ke elemen root HTML
   useEffect(() => {
@@ -285,14 +318,50 @@ export default function App() {
   };
 
   const radarData = useMemo(
-    () => computeEnvironmentRadar(device, weather, connectionStatus),
-    [device, weather, connectionStatus]
+    () => computeEnvironmentRadar(device, weather),
+    [device, weather]
   );
 
   const recommendation = useMemo(
-    () => getWateringRecommendation(device, weather),
-    [device, weather]
+    () => getWateringRecommendation(
+      device,
+      weather,
+      thresholds.start,
+      thresholds.stop
+    ),
+    [device, weather, thresholds]
   );
+
+  const handleSaveThresholds = (next) => {
+    setThresholds(next);
+    try {
+      localStorage.setItem(THRESHOLD_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // State tetap aktif sampai refresh.
+    }
+  };
+
+  const handleLogin = () => {
+    try {
+      sessionStorage.setItem('agrosense-auth', 'true');
+    } catch {
+      // Sesi tetap aktif sampai refresh jika sessionStorage tidak tersedia.
+    }
+    setIsAuthenticated(true);
+  };
+
+  const handleLogout = () => {
+    try {
+      sessionStorage.removeItem('agrosense-auth');
+    } catch {
+      // State tetap kembali ke login.
+    }
+    setIsAuthenticated(false);
+  };
+
+  if (!isAuthenticated) {
+    return <LoginScreen onLogin={handleLogin} />;
+  }
 
   return (
     <div className="app-shell">
@@ -300,12 +369,12 @@ export default function App() {
         <TopBar
           device={device}
           weather={weather}
-          location={location}
           theme={theme}
           onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-          onOpenLocationModal={() => setIsLocationModalOpen(true)}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+          onLogout={handleLogout}
           connectionStatus={connectionStatus}
-          recommendation={recommendation}
+          thresholds={thresholds}
         />
 
         {!isSupabaseConfigured && (
@@ -328,8 +397,8 @@ export default function App() {
 
         {/* Hero Section (3 Columns) */}
         <div className="hero-grid">
-          <EnvironmentRadarCard data={radarData} theme={theme} />
-          <MoistureGauge device={device} weather={weather} />
+          <EnvironmentRadarCard data={radarData} recommendation={recommendation} />
+          <MoistureGauge device={device} weather={weather} thresholds={thresholds} />
           <PumpTrendCard
             device={device}
             history={history}
@@ -345,6 +414,7 @@ export default function App() {
             isUpdating={isUpdating}
             onSetMode={handleSetMode}
             onSetPump={handleSetPump}
+            thresholds={thresholds}
           />
           <SensorParamsCard device={device} weather={weather} />
           <WeatherCard
@@ -353,7 +423,6 @@ export default function App() {
             loading={weatherLoading}
             error={weatherError}
             recommendation={recommendation}
-            onOpenLocationModal={() => setIsLocationModalOpen(true)}
             onRefreshWeather={() => loadWeather(location)}
             theme={theme}
           />
@@ -365,11 +434,13 @@ export default function App() {
         </footer>
       </main>
 
-      <LocationModal
-        isOpen={isLocationModalOpen}
-        currentLocation={location}
-        onClose={() => setIsLocationModalOpen(false)}
-        onSelectLocation={handleSelectLocation}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        thresholds={thresholds}
+        onSaveThresholds={handleSaveThresholds}
+        location={location}
+        onSaveLocation={handleSelectLocation}
       />
     </div>
   );

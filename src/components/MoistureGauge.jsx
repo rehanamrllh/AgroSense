@@ -3,10 +3,12 @@ import { CloudRain, Cpu, Droplets, Gauge } from 'lucide-react';
 import { THRESHOLD_START, THRESHOLD_STOP } from '../lib/constants';
 import { getSoilCondition } from '../utils/plantMetrics';
 
-export default function MoistureGauge({ device, weather }) {
+export default function MoistureGauge({ device, weather, thresholds }) {
   const moisture = Math.max(0, Math.min(100, Number(device?.moisture ?? 0)));
   const rawValue = device?.raw_value ?? 0;
-  const soil = getSoilCondition(moisture);
+  const thresholdStart = thresholds?.start ?? THRESHOLD_START;
+  const thresholdStop = thresholds?.stop ?? THRESHOLD_STOP;
+  const soil = getSoilCondition(moisture, thresholdStart, thresholdStop);
 
   // Geometri busur semi-lingkaran (180 derajat)
   const size = 340;
@@ -42,19 +44,19 @@ export default function MoistureGauge({ device, weather }) {
 
   // Titik threshold pada busur
   const startTickOuter = polarToCartesian(
-    startAngle - (THRESHOLD_START / 100) * totalSweep,
+    startAngle - (thresholdStart / 100) * totalSweep,
     radius + 16
   );
   const startTickInner = polarToCartesian(
-    startAngle - (THRESHOLD_START / 100) * totalSweep,
+    startAngle - (thresholdStart / 100) * totalSweep,
     radius - 12
   );
   const stopTickOuter = polarToCartesian(
-    startAngle - (THRESHOLD_STOP / 100) * totalSweep,
+    startAngle - (thresholdStop / 100) * totalSweep,
     radius + 16
   );
   const stopTickInner = polarToCartesian(
-    startAngle - (THRESHOLD_STOP / 100) * totalSweep,
+    startAngle - (thresholdStop / 100) * totalSweep,
     radius - 12
   );
 
@@ -94,10 +96,10 @@ export default function MoistureGauge({ device, weather }) {
         >
           <defs>
             <linearGradient id="soilArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#fb7185" />
-              <stop offset="40%" stopColor="#fbbf24" />
-              <stop offset="68%" stopColor="#34d399" />
-              <stop offset="100%" stopColor="#38bdf8" />
+              <stop offset="0%" stopColor="#b77878" />
+              <stop offset="40%" stopColor="#b09a70" />
+              <stop offset="68%" stopColor="#78a38f" />
+              <stop offset="100%" stopColor="#719aa7" />
             </linearGradient>
             <filter id="glowMarker" x="-60%" y="-60%" width="220%" height="220%">
               <feGaussianBlur stdDeviation="5" result="blur" />
@@ -165,7 +167,7 @@ export default function MoistureGauge({ device, weather }) {
             y1={startTickInner.y}
             x2={startTickOuter.x}
             y2={startTickOuter.y}
-            stroke="#fbbf24"
+            stroke="#b09a70"
             strokeWidth="2"
             strokeDasharray="3 2"
           />
@@ -174,7 +176,7 @@ export default function MoistureGauge({ device, weather }) {
             y1={stopTickInner.y}
             x2={stopTickOuter.x}
             y2={stopTickOuter.y}
-            stroke="#38bdf8"
+            stroke="#719aa7"
             strokeWidth="2"
             strokeDasharray="3 2"
           />
@@ -224,14 +226,14 @@ export default function MoistureGauge({ device, weather }) {
           <Gauge size={14} className="accent-amber" />
           <div>
             <span className="node-label">Start</span>
-            <span className="node-val">&lt; {THRESHOLD_START}%</span>
+            <span className="node-val">&lt; {thresholdStart}%</span>
           </div>
         </div>
         <div className="gauge-node">
           <Gauge size={14} className="accent-cyan" />
           <div>
             <span className="node-label">Stop</span>
-            <span className="node-val">&ge; {THRESHOLD_STOP}%</span>
+            <span className="node-val">&ge; {thresholdStop}%</span>
           </div>
         </div>
         <div className="gauge-node">

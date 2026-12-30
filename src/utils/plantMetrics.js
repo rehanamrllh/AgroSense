@@ -1,7 +1,11 @@
 import { THRESHOLD_START, THRESHOLD_STOP } from '../lib/constants';
 
-export function getSoilCondition(moisture) {
-  if (moisture < THRESHOLD_START) {
+export function getSoilCondition(
+  moisture,
+  thresholdStart = THRESHOLD_START,
+  thresholdStop = THRESHOLD_STOP
+) {
+  if (moisture < thresholdStart) {
     return {
       key: 'dry',
       label: 'Dry',
@@ -12,7 +16,7 @@ export function getSoilCondition(moisture) {
       riskScore: Math.round(100 - moisture),
     };
   }
-  if (moisture < THRESHOLD_STOP) {
+  if (moisture < thresholdStop) {
     return {
       key: 'moist',
       label: 'Moist',
@@ -34,12 +38,17 @@ export function getSoilCondition(moisture) {
   };
 }
 
-export function getWateringRecommendation(device, weather) {
+export function getWateringRecommendation(
+  device,
+  weather,
+  thresholdStart = THRESHOLD_START,
+  thresholdStop = THRESHOLD_STOP
+) {
   const moisture = device?.moisture ?? 0;
   const rainProb = weather?.maxRainProbability ?? weather?.rainProbability ?? 0;
   const isRaining = weather?.isRainingNow ?? false;
 
-  if (isRaining && moisture >= THRESHOLD_START - 5) {
+  if (isRaining && moisture >= thresholdStart - 5) {
     return {
       tone: 'info',
       title: 'Hujan Terdeteksi',
@@ -47,7 +56,7 @@ export function getWateringRecommendation(device, weather) {
     };
   }
 
-  if (rainProb >= 65 && moisture >= THRESHOLD_START) {
+  if (rainProb >= 65 && moisture >= thresholdStart) {
     return {
       tone: 'warning',
       title: 'Peluang Hujan Tinggi',
@@ -55,22 +64,22 @@ export function getWateringRecommendation(device, weather) {
     };
   }
 
-  if (moisture < THRESHOLD_START) {
+  if (moisture < thresholdStart) {
     return {
       tone: 'danger',
       title: 'Butuh Penyiraman',
       text:
         rainProb >= 60
           ? `Tanah kering (${moisture}%), namun ada peluang hujan ${rainProb}%. Siram secukupnya bila tanaman di dalam ruangan.`
-          : `Kelembapan tanah rendah (${moisture}% < ${THRESHOLD_START}%). Aktifkan mode AUTO atau nyalakan pompa segera.`,
+          : `Kelembapan tanah rendah (${moisture}% < ${thresholdStart}%). Aktifkan mode AUTO atau nyalakan pompa segera.`,
     };
   }
 
-  if (moisture >= THRESHOLD_STOP) {
+  if (moisture >= thresholdStop) {
     return {
       tone: 'info',
       title: 'Tanah Sangat Lembap',
-      text: `Kelembapan mencapai ${moisture}% (≥ ${THRESHOLD_STOP}%). Pompa sebaiknya tetap OFF untuk mencegah akar busuk.`,
+      text: `Kelembapan mencapai ${moisture}% (≥ ${thresholdStop}%). Pompa sebaiknya tetap OFF untuk mencegah akar busuk.`,
     };
   }
 
@@ -81,7 +90,7 @@ export function getWateringRecommendation(device, weather) {
   };
 }
 
-export function computeEnvironmentRadar(device, weather, connectionStatus) {
+export function computeEnvironmentRadar(device, weather) {
   const moisture = device?.moisture ?? 0;
   // Skor kelembapan tanah optimal di kisaran 55–75%
   const soilScore =
@@ -106,19 +115,16 @@ export function computeEnvironmentRadar(device, weather, connectionStatus) {
     ? Math.max(40, Math.min(96, Math.round(92 - Math.abs(rainProb - 30) * 0.45)))
     : 72;
 
-  const powerScore =
-    connectionStatus === 'connected'
-      ? 96
-      : connectionStatus === 'demo'
-      ? 86
-      : 62;
+  const stabilityScore = Math.round(
+    (soilScore + tempScore + airHumScore + weatherScore) / 4
+  );
 
   return [
     { metric: 'Tanah', value: soilScore, fullMark: 100 },
     { metric: 'Suhu', value: tempScore, fullMark: 100 },
     { metric: 'Udara', value: airHumScore, fullMark: 100 },
     { metric: 'Cuaca', value: weatherScore, fullMark: 100 },
-    { metric: 'Daya', value: powerScore, fullMark: 100 },
+    { metric: 'Kestabilan', value: stabilityScore, fullMark: 100 },
   ];
 }
 
@@ -140,6 +146,23 @@ export function formatRelativeTime(isoString) {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+export function formatUpdateAge(isoString, now = Date.now()) {
+  if (!isoString) return 'Belum ada data';
+  const diffSec = Math.max(
+    0,
+    Math.floor((now - new Date(isoString).getTime()) / 1000)
+  );
+  if (diffSec < 60) return `${diffSec} detik lalu`;
+  const diffMin = Math.floor(diffSec / 60);
+  const remSec = diffSec % 60;
+  if (diffMin < 60) {
+    return `${diffMin} menit ${remSec} detik lalu`;
+  }
+  const diffHr = Math.floor(diffMin / 60);
+  const remMin = diffMin % 60;
+  return `${diffHr} jam ${remMin} menit ${remSec} detik lalu`;
 }
 
 export function seedMoistureHistory(currentMoisture) {

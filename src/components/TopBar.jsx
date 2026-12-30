@@ -1,83 +1,55 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Sprout,
-  Bell,
+  Settings,
+  UserRound,
+  ChevronDown,
+  LogOut,
   Sun,
   Moon,
-  MapPin,
   Wifi,
   WifiOff,
-  CheckCircle2,
-  AlertTriangle,
-  Info,
 } from 'lucide-react';
-import { getSoilCondition, formatRelativeTime } from '../utils/plantMetrics';
+import { getSoilCondition } from '../utils/plantMetrics';
 
 export default function TopBar({
   device,
   weather,
-  location,
   theme,
   onToggleTheme,
-  onOpenLocationModal,
+  onOpenSettings,
+  onLogout,
   connectionStatus,
-  recommendation,
+  thresholds,
 }) {
-  const [showNotif, setShowNotif] = useState(false);
-  const notifRef = useRef(null);
-
-  const soil = getSoilCondition(device?.moisture ?? 0);
+  const [showProfile, setShowProfile] = useState(false);
+  const profileRef = useRef(null);
+  const soil = getSoilCondition(
+    device?.moisture ?? 0,
+    thresholds.start,
+    thresholds.stop
+  );
   const displayTemp =
     device?.temperature !== null && device?.temperature !== undefined
       ? device.temperature
       : weather?.temperature ?? '--';
 
-  useEffect(() => {
-    function handleOutside(e) {
-      if (notifRef.current && !notifRef.current.contains(e.target)) {
-        setShowNotif(false);
-      }
-    }
-    if (showNotif) {
-      document.addEventListener('mousedown', handleOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, [showNotif]);
-
   const statusText =
     connectionStatus === 'connected'
-      ? 'Live Supabase'
+      ? 'Live'
       : connectionStatus === 'demo'
       ? 'Mode Demo'
       : 'Terputus';
 
-  const alerts = [
-    {
-      id: 'rec',
-      icon:
-        recommendation?.tone === 'danger'
-          ? 'warn'
-          : recommendation?.tone === 'warning'
-          ? 'warn'
-          : recommendation?.tone === 'info'
-          ? 'info'
-          : 'ok',
-      title: recommendation?.title || 'Status Sistem',
-      desc: recommendation?.text || 'Semua sensor bekerja normal.',
-      time: formatRelativeTime(device?.updated_at),
-    },
-    ...(device?.message
-      ? [
-          {
-            id: 'msg',
-            icon: 'info',
-            title: 'Pesan Perangkat (ESP32)',
-            desc: device.message,
-            time: formatRelativeTime(device?.updated_at),
-          },
-        ]
-      : []),
-  ];
+  useEffect(() => {
+    const handleOutside = (event) => {
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setShowProfile(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
 
   return (
     <header className="topbar glass-panel">
@@ -123,7 +95,7 @@ export default function TopBar({
           <span
             className="pulse-dot"
             style={{
-              backgroundColor: device?.pump_on ? '#22d3ee' : soil.color,
+              backgroundColor: device?.pump_on ? '#719aa7' : soil.color,
             }}
           />
           <span className="strip-value">
@@ -146,47 +118,44 @@ export default function TopBar({
           <span className="conn-label">{statusText}</span>
         </div>
 
-        {/* Notifications */}
-        <div className="notif-wrapper" ref={notifRef}>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Pengaturan dashboard"
+          onClick={onOpenSettings}
+          title="Pengaturan Dashboard"
+        >
+          <Settings size={17} />
+        </button>
+
+        <div className="profile-wrapper" ref={profileRef}>
           <button
             type="button"
-            className="icon-btn"
-            aria-label="Notifikasi sistem"
-            onClick={() => setShowNotif((prev) => !prev)}
+            className="profile-pill"
+            onClick={() => setShowProfile((prev) => !prev)}
+            aria-label="Profil pengguna"
+            aria-expanded={showProfile}
           >
-            <Bell size={17} />
-            {recommendation?.tone === 'danger' ||
-            recommendation?.tone === 'warning' ? (
-              <span className="notif-dot" />
-            ) : null}
+            <UserRound size={15} />
+            <span>Admin</span>
+            <ChevronDown size={13} />
           </button>
-
-          {showNotif && (
-            <div className="notif-popover glass-panel">
-              <div className="notif-header">
-                <span>Notifikasi & Peringatan</span>
-                <span className="muted-xs">{alerts.length} item</span>
+          {showProfile && (
+            <div className="profile-popover">
+              <div className="profile-info">
+                <strong>Admin</strong>
+                <span>AgroSense Dashboard</span>
               </div>
-              <div className="notif-list">
-                {alerts.map((item) => (
-                  <div key={item.id} className="notif-item">
-                    <div className={`notif-icon notif-${item.icon}`}>
-                      {item.icon === 'warn' ? (
-                        <AlertTriangle size={14} />
-                      ) : item.icon === 'ok' ? (
-                        <CheckCircle2 size={14} />
-                      ) : (
-                        <Info size={14} />
-                      )}
-                    </div>
-                    <div className="notif-body">
-                      <div className="notif-title">{item.title}</div>
-                      <div className="notif-desc">{item.desc}</div>
-                      <div className="notif-time">{item.time}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <button
+                type="button"
+                className="profile-logout"
+                onClick={() => {
+                  setShowProfile(false);
+                  onLogout();
+                }}
+              >
+                <LogOut size={15} /> Logout
+              </button>
             </div>
           )}
         </div>
@@ -202,16 +171,6 @@ export default function TopBar({
           {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
         </button>
 
-        {/* Location Profile Pill */}
-        <button
-          type="button"
-          className="location-pill"
-          onClick={onOpenLocationModal}
-          title="Ubah lokasi cuaca setempat"
-        >
-          <MapPin size={14} className="accent-cyan" />
-          <span className="location-pill-text">{location?.name || 'Malang'}</span>
-        </button>
       </div>
     </header>
   );

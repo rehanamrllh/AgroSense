@@ -28,7 +28,7 @@ export default function SensorParamsCard({ device, weather }) {
     {
       id: 'temp',
       icon: Thermometer,
-      color: '#fbbf24',
+      color: '#b09a70',
       label: 'Suhu Lingkungan',
       sub: tempIsFromWeather ? 'Estimasi Open-Meteo (DHT22 kosong)' : `DHT22 · ${HARDWARE_PINS.dht22}`,
       value: `${Number(tempVal).toFixed(1)}°C`,
@@ -37,7 +37,7 @@ export default function SensorParamsCard({ device, weather }) {
     {
       id: 'hum',
       icon: Wind,
-      color: '#38bdf8',
+      color: '#719aa7',
       label: 'Kelembapan Udara',
       sub: humIsFromWeather ? 'Estimasi Open-Meteo (DHT22 kosong)' : `DHT22 · ${HARDWARE_PINS.dht22}`,
       value: `${Math.round(humVal)}%`,
@@ -46,7 +46,7 @@ export default function SensorParamsCard({ device, weather }) {
     {
       id: 'adc',
       icon: Cpu,
-      color: '#818cf8',
+      color: '#858b99',
       label: 'Nilai ADC Mentah',
       sub: `Sensor Tanah · ${HARDWARE_PINS.soilSensor} (0–${ADC_MAX})`,
       value: `${rawValue}`,
@@ -55,7 +55,7 @@ export default function SensorParamsCard({ device, weather }) {
     {
       id: 'ratio',
       icon: Layers,
-      color: '#34d399',
+      color: '#78a38f',
       label: 'Rasio Tanah vs Udara',
       sub: 'Keseimbangan kelembapan media & udara',
       value: `${ratioValue}x`,
@@ -67,7 +67,7 @@ export default function SensorParamsCard({ device, weather }) {
     <section className="glass-panel card sensor-card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Parameter Sensor (DHT22)</h2>
+          <h2 className="card-title">Parameter Sensor</h2>
           <p className="card-subtitle">Pembacaan lingkungan & ADC ESP32</p>
         </div>
         <span className="hw-chip">ESP32</span>

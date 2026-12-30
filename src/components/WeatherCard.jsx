@@ -40,7 +40,6 @@ export default function WeatherCard({
   loading,
   error,
   recommendation,
-  onOpenLocationModal,
   onRefreshWeather,
   theme,
 }) {
@@ -69,13 +68,6 @@ export default function WeatherCard({
             disabled={loading}
           >
             <RefreshCw size={13} className={loading ? 'spin' : ''} />
-          </button>
-          <button
-            type="button"
-            className="text-pill-btn"
-            onClick={onOpenLocationModal}
-          >
-            Ubah Lokasi
           </button>
         </div>
       </div>
@@ -191,14 +183,14 @@ export default function WeatherCard({
                   <Line
                     type="monotone"
                     dataKey="temperature"
-                    stroke="#fbbf24"
+                    stroke="#b09a70"
                     strokeWidth={2}
                     dot={{ r: 2.5 }}
                   />
                   <Line
                     type="monotone"
                     dataKey="rainProb"
-                    stroke="#38bdf8"
+                    stroke="#719aa7"
                     strokeWidth={1.8}
                     strokeDasharray="4 3"
                     dot={false}
