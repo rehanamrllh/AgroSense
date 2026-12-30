@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, SlidersHorizontal, MapPin, Search, Loader2 } from 'lucide-react';
+import { X, SlidersHorizontal, MapPin, Search, Loader2, LockKeyhole } from 'lucide-react';
 import { searchLocationsByName } from '../services/weatherService';
 
 export default function SettingsModal({
@@ -18,6 +18,11 @@ export default function SettingsModal({
   const [locationResults, setLocationResults] = useState([]);
   const [locationSearching, setLocationSearching] = useState(false);
   const [locationError, setLocationError] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSuccess, setPasswordSuccess] = useState('');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -27,6 +32,11 @@ export default function SettingsModal({
     setLocationResults([]);
     setThresholdError('');
     setLocationError('');
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordError('');
+    setPasswordSuccess('');
   }, [isOpen, thresholds, location]);
 
   useEffect(() => {
@@ -102,6 +112,42 @@ export default function SettingsModal({
     onSaveThresholds({ start: nextStart, stop: nextStop });
   };
 
+  const savePassword = () => {
+    let savedPassword = 'password';
+    try {
+      savedPassword = localStorage.getItem('agrosense-password') || 'password';
+    } catch {
+      // Password default tetap dipakai jika localStorage tidak tersedia.
+    }
+    if (currentPassword !== savedPassword) {
+      setPasswordError('Password lama salah.');
+      setPasswordSuccess('');
+      return;
+    }
+    if (newPassword.length < 4) {
+      setPasswordError('Password baru minimal 4 karakter.');
+      setPasswordSuccess('');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Konfirmasi password baru tidak sama.');
+      setPasswordSuccess('');
+      return;
+    }
+    try {
+      localStorage.setItem('agrosense-password', newPassword);
+    } catch {
+      setPasswordError('Password gagal disimpan di browser.');
+      setPasswordSuccess('');
+      return;
+    }
+    setPasswordError('');
+    setPasswordSuccess('Password berhasil diganti.');
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+  };
+
   return (
     <div className="settings-backdrop" role="presentation" onMouseDown={onClose}>
       <section
@@ -127,6 +173,9 @@ export default function SettingsModal({
           </button>
           <button type="button" className={tab === 'location' ? 'active' : ''} onClick={() => setTab('location')}>
             <MapPin size={14} /> Lokasi
+          </button>
+          <button type="button" className={tab === 'password' ? 'active' : ''} onClick={() => setTab('password')}>
+            <LockKeyhole size={14} /> Password
           </button>
         </div>
 
@@ -172,6 +221,7 @@ export default function SettingsModal({
               {locationQuery.trim().length >= 2 && !locationSearching && locationResults.length === 0 && !locationError && (
                 <div className="settings-location-empty">Lokasi tidak ditemukan.</div>
               )}
+
               {locationResults.length > 0 && (
                 <div className="settings-location-results">
                   {locationResults.map((item) => (
@@ -193,7 +243,30 @@ export default function SettingsModal({
                   ))}
                 </div>
               )}
+
               {locationError && <div className="settings-error">{locationError}</div>}
+            </div>
+          )}
+
+          {tab === 'password' && (
+            <div className="settings-section">
+              <h3>Ganti password login</h3>
+              <p>Password baru digunakan saat login berikutnya. Password default awal adalah `password`.</p>
+              <label>
+                Password lama
+                <input type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" />
+              </label>
+              <label>
+                Password baru
+                <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" />
+              </label>
+              <label>
+                Konfirmasi password baru
+                <input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" />
+              </label>
+              {passwordError && <div className="settings-error">{passwordError}</div>}
+              {passwordSuccess && <div className="settings-success">{passwordSuccess}</div>}
+              <button type="button" className="settings-save" onClick={savePassword}>Simpan Password</button>
             </div>
           )}
         </div>

@@ -111,7 +111,7 @@ export default function LocationModal({
       <div className="modal-card glass-panel">
         <div className="modal-header">
           <div>
-            <h2 className="card-title">Pengaturan Lokasi Cuaca</h2>
+            <h2 className="card-title">Weather Location Settings</h2>
             <p className="card-subtitle">
               Lokasi aktif: {currentLocation?.name} ({currentLocation?.latitude},{' '}
               {currentLocation?.longitude})

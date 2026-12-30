@@ -50,7 +50,7 @@ export default function WeatherCard({
     <section className="glass-panel card weather-card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Cuaca Setempat</h2>
+          <h2 className="card-title">Local Weather</h2>
           <p className="card-subtitle location-inline">
             <MapPin size={12} className="accent-cyan" />
             <span>

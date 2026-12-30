@@ -70,7 +70,7 @@ export default function WateringControlCard({
     <section className="glass-panel card control-card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Skor Kondisi & Kontrol</h2>
+          <h2 className="card-title">Condition Score & Control</h2>
           <p className="card-subtitle">Risiko kekeringan & relay pompa</p>
         </div>
         <span

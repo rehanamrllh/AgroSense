@@ -67,7 +67,7 @@ export default function SensorParamsCard({ device, weather }) {
     <section className="glass-panel card sensor-card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Parameter Sensor</h2>
+          <h2 className="card-title">Sensor Parameters</h2>
           <p className="card-subtitle">Pembacaan lingkungan & ADC ESP32</p>
         </div>
         <span className="hw-chip">ESP32</span>

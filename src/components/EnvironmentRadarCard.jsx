@@ -27,7 +27,7 @@ export default function EnvironmentRadarCard({ data, recommendation }) {
     <section className="glass-panel card decision-card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Pusat Keputusan</h2>
+          <h2 className="card-title">Decision Center</h2>
           <p className="card-subtitle">Prioritas & aksi tanaman saat ini</p>
         </div>
         <div className="score-chip">

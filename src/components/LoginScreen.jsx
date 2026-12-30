@@ -7,7 +7,13 @@ export default function LoginScreen({ onLogin }) {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (password !== 'password') {
+    let savedPassword = 'password';
+    try {
+      savedPassword = localStorage.getItem('agrosense-password') || 'password';
+    } catch {
+      // Password default tetap dipakai jika localStorage tidak tersedia.
+    }
+    if (password !== savedPassword) {
       setError('Password salah.');
       return;
     }

@@ -56,7 +56,7 @@ export default function PumpTrendCard({ device, history, pumpStartedAt, theme })
               <Power size={18} />
             </div>
             <div>
-              <h2 className="card-title">Status Pompa</h2>
+              <h2 className="card-title">Pump Status</h2>
               <p className="card-subtitle">
                 Relay {HARDWARE_PINS.relayModel} · {HARDWARE_PINS.relayPump}
               </p>
@@ -90,7 +90,7 @@ export default function PumpTrendCard({ device, history, pumpStartedAt, theme })
       <div className="glass-panel card trend-card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Tren Kelembapan</h2>
+            <h2 className="card-title">Moisture Trend</h2>
             <p className="card-subtitle">Riwayat pembacaan sensor (%)</p>
           </div>
           <div className="trend-chip">
